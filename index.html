@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>人狼 勝率メモ</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--text:#1b1b1b;--sub:#666;--line:#ddd;--accent:#2563eb;--accentText:#fff;--win:#15803d;--winBg:#e8f6ec;--lose:#b91c1c;--loseBg:#fdecec;--bar:#2563eb}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--card:#1c1c1e;--text:#eee;--sub:#aaa;--line:#3a3a3c;--accent:#60a5fa;--accentText:#0b1220;--win:#4ade80;--winBg:#12301c;--lose:#f87171;--loseBg:#3a1616;--bar:#60a5fa}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-size:16px;line-height:1.5}
+main{max-width:680px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:24px;margin:4px 0 2px}
+.lead{color:var(--sub);font-size:14px;margin:0 0 14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+h2{font-size:18px;margin:0 0 10px}
+.lab{display:block;color:var(--sub);font-size:14px;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;cursor:pointer;color:var(--text)}
+.chip{padding:10px 14px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:transparent}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accentText);font-weight:600}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--line);background:transparent;padding:6px 8px}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accentText);font-weight:600}
+.bigs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{min-height:76px;font-size:24px;font-weight:700;border-radius:14px;border:2px solid}
+.big.win{color:var(--win);border-color:var(--win);background:var(--winBg)}
+.big.lose{color:var(--lose);border-color:var(--lose);background:var(--loseBg)}
+.blk{margin-top:14px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:42px;width:100%}
+textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:13px}
+.btn{min-height:42px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:transparent}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accentText);font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+.quiet{background:transparent;border:none;color:var(--accent);padding:6px 4px;min-height:40px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.inline{display:flex;gap:8px}
+.inline input{flex:1;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (max-width:380px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat .k{color:var(--sub);font-size:12px}
+.stat .v{font-size:20px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--sub);font-weight:500;font-size:13px}
+.bars .b{margin:8px 0}
+.bars .t{display:flex;justify-content:space-between;font-size:14px}
+.bars .track{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:3px}
+.bars .fill{height:100%;background:var(--bar)}
+svg.chart{width:100%;height:auto;display:block}
+.hitem{padding:10px 0;border-bottom:1px solid var(--line)}
+.hrow{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.meta{color:var(--sub);font-size:13px}
+.win{color:var(--win);font-weight:600}.lose{color:var(--lose);font-weight:600}
+.sm{font-size:13px;padding:6px 10px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--sub)}
+.sm.danger{color:var(--lose)}
+.flash{margin-top:10px;font-size:15px}
+details summary{cursor:pointer;font-size:18px;font-weight:600}
+hr{border:none;border-top:1px solid var(--line);margin:12px 0}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);max-width:340px;width:calc(100% - 40px);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.hidden{display:none!important}
+.syncbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.syncbar .st{font-size:14px}
+.syncbar .st.err{color:var(--lose)}
+.code{font-family:ui-monospace,monospace;font-size:18px;font-weight:600;letter-spacing:.5px;word-break:break-all;user-select:all}
+</style>
+</head>
+<body>
+<main>
+<h1>人狼 勝率メモ</h1>
+<p class="lead">役職を選んで勝ち負けを押すだけ。勝率・連勝・推移を自動で出すよ。</p>
+
+<section id="sec-sync">
+  <div class="syncbar">
+    <h2 style="margin:0">同期</h2>
+    <span class="st" id="syncStatus">同期してないよ（この端末だけ）</span>
+  </div>
+  <div id="syncOff" class="blk">
+    <p class="meta" style="margin:0 0 8px">スマホとPCで同じ記録を使いたいときは、片方で「同期を始める」を押して、もう片方でその同期コードを入れてね。</p>
+    <div class="row"><button class="btn pri" id="syncStartBtn">同期を始める</button></div>
+    <div class="blk"><label class="lab" for="syncCodeInput">同期コードを持ってるならここに入れる</label>
+      <div class="inline"><input id="syncCodeInput" type="text" placeholder="例: jw-abcd-efgh-ijkl-mnpq" autocapitalize="off" spellcheck="false"><button class="btn" id="syncJoinBtn">つなぐ</button></div></div>
+    <p id="syncOffMsg" class="flash hidden"></p>
+  </div>
+  <div id="syncOn" class="blk hidden">
+    <span class="lab">同期コード（もう片方の端末でこれを入れてね）</span>
+    <div class="row"><span class="code" id="syncCodeShow"></span><button class="btn" id="syncCopyBtn">コピー</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn pri" id="syncNowBtn">今すぐ同期</button><button class="sm" id="syncLeaveBtn">解除</button></div>
+    <p class="meta" id="syncLast" style="margin:8px 0 0"></p>
+    <p class="flash hidden" id="syncErr" style="color:var(--lose)"></p>
+  </div>
+</section>
+
+<section id="sec-add">
+  <h2>記録する</h2>
+  <span class="lab">役職</span>
+  <div class="chips" id="roles"></div>
+  <div id="addRoleBox" class="blk hidden">
+    <div class="inline"><input id="newRole" type="text" placeholder="新しい役職名（今選んでる陣営で登録）"><button class="btn" id="addRoleBtn">追加</button></div>
+  </div>
+  <div class="blk"><span class="lab">陣営（役職から自動、変えられる）</span><div class="seg" id="teams"></div></div>
+  <div class="blk"><span class="lab">結果を押したら記録</span>
+    <div class="bigs"><button class="big win" id="btnWin">勝ち</button><button class="big lose" id="btnLose">負け</button></div>
+  </div>
+  <div class="flash hidden" id="flash"></div>
+  <div class="row" style="margin-top:6px"><button class="quiet" id="moreBtn">日付・人数・メモを入れる</button><span class="meta" id="dateHint"></span></div>
+  <div id="moreBox" class="hidden">
+    <div class="blk" style="margin-top:6px"><label class="lab" for="date">日付</label><input type="date" id="date"></div>
+    <div class="blk"><label class="lab" for="players">参加人数（任意）</label><input type="number" inputmode="numeric" id="players" placeholder="例: 9" min="1"></div>
+    <div class="blk"><label class="lab" for="memo">メモ（任意）</label><input type="text" id="memo" placeholder="ひとこと"></div>
+  </div>
+  <div class="flash hidden" id="storageWarn">このブラウザでは保存ができないみたい。閉じる前に下のバックアップで書き出してね。</div>
+</section>
+
+<section id="sec-stats" class="hidden">
+  <h2>成績</h2>
+  <div class="stats" id="stats"></div>
+</section>
+
+<section id="sec-team" class="hidden">
+  <h2>陣営別</h2>
+  <div class="bars" id="teamBars"></div>
+</section>
+
+<section id="sec-role" class="hidden">
+  <h2>役職別</h2>
+  <table id="roleTable"><thead><tr><th>役職</th><th>試合</th><th>勝ち</th><th>勝率</th></tr></thead><tbody></tbody></table>
+</section>
+
+<section id="sec-trend" class="hidden">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">最近の流れ</h2>
+    <div class="seg" id="trendSeg" style="width:190px"><button data-n="10">直近10戦</button><button data-n="20">直近20戦</button></div></div>
+  <p class="meta" style="margin:6px 0">その時点までの直近10戦の勝率（横軸は何戦目か）</p>
+  <div id="chart"></div>
+</section>
+
+<section id="sec-hist" class="hidden">
+  <h2>履歴</h2>
+  <div class="grid2">
+    <div><label class="lab" for="fRole">役職</label><select id="fRole"></select></div>
+    <div><label class="lab" for="fPeriod">期間</label><select id="fPeriod"><option value="all">すべて</option><option value="7">直近7日</option><option value="30">直近30日</option><option value="month">今月</option></select></div>
+  </div>
+  <div id="hist"></div>
+  <button class="quiet hidden" id="moreHist"></button>
+</section>
+
+<section id="sec-backup">
+  <details id="backupDetails">
+    <summary>バックアップ</summary>
+    <p class="meta">記録はこの端末に保存されて、同期をオンにしてればもう片方の端末ともそろうよ。JSONの書き出しはバックアップ用。</p>
+    <div class="row"><button class="btn pri" id="exportBtn">JSONを書き出す</button><button class="btn" id="downloadBtn">ファイルで保存</button><button class="btn hidden" id="copyBtn">コピー</button></div>
+    <textarea id="exportText" class="hidden" readonly style="margin-top:8px"></textarea>
+    <hr>
+    <label class="lab" for="importFile">ファイルから読み込む（今の記録に追加）</label>
+    <input type="file" id="importFile" accept=".json,application/json,text/plain">
+    <div class="blk"><label class="lab" for="importText">またはJSONを貼り付け</label><textarea id="importText"></textarea>
+      <div style="margin-top:8px"><button class="btn" id="importBtn">貼り付けたJSONを読み込む</button></div></div>
+    <p id="importMsg" class="flash hidden"></p>
+    <div id="wipeBox" class="hidden"><hr><button class="sm danger" id="wipeBtn">全部消す</button></div>
+  </details>
+</section>
+</main>
+
+<dialog id="confirmDlg">
+  <h2 id="confirmTitle" style="font-size:17px"></h2>
+  <p id="confirmDesc" class="meta"></p>
+  <div class="row" style="justify-content:flex-end"><button class="btn" id="confirmCancel">やめる</button><button class="btn" id="confirmOk" style="color:var(--lose);border-color:var(--lose)">消す</button></div>
+</dialog>
+
+<script>
+(function(){
+"use strict";
+var TEAMS = ["村人陣営","人狼陣営","第三陣営"];
+var BUILTIN = [
+  {name:"村人",team:"村人陣営"},{name:"占い師",team:"村人陣営"},{name:"霊媒師",team:"村人陣営"},
+  {name:"騎士/狩人",team:"村人陣営"},{name:"共有者",team:"村人陣営"},{name:"人狼",team:"人狼陣営"},
+  {name:"狂人",team:"人狼陣営"},{name:"妖狐",team:"第三陣営"},{name:"その他",team:"村人陣営"}
+];
+var KEY = "jinro-tracker-v1";
+var $ = function(id){ return document.getElementById(id); };
+function pad(n){ return String(n).padStart(2,"0"); }
+function todayStr(){ var d = new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function uid(){
+  try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch(e){}
+  return "g-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,10) + Math.random().toString(36).slice(2,10);
+}
+function now(){ return Date.now(); }
+// monotonic updatedAt so quick successive edits on this device always count as newer
+var lastStamp = 0;
+function stamp(){ var t = now(); if (t <= lastStamp) t = lastStamp + 1; lastStamp = t; return t; }
+function isTeam(x){ return TEAMS.indexOf(x) >= 0; }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function jpDate(d){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); return m ? Number(m[2])+"/"+Number(m[3]) : d; }
+function pct(w,n){ return n === 0 ? "—" : Math.round(w/n*100)+"%"; }
+
+function normGame(o){
+  if (!o || typeof o !== "object") return null;
+  if (typeof o.role !== "string" || !o.role) return null;
+  if (o.result !== "勝ち" && o.result !== "負け") return null;
+  var g = { id: typeof o.id === "string" && o.id ? o.id : uid(),
+    date: typeof o.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.date) ? o.date : todayStr(),
+    role: o.role, team: isTeam(o.team) ? o.team : "村人陣営", result: o.result, at: typeof o.at === "number" ? o.at : 0,
+    updatedAt: typeof o.updatedAt === "number" ? o.updatedAt : (typeof o.at === "number" ? o.at : 0), deleted: o.deleted === true };
+  if (typeof o.players === "number" && o.players > 0) g.players = o.players;
+  if (typeof o.memo === "string" && o.memo) g.memo = o.memo;
+  return g;
+}
+function normStore(x){
+  if (!x || typeof x !== "object") return null;
+  var arr = Array.isArray(x) ? x : Array.isArray(x.games) ? x.games : null;
+  if (!arr) return null;
+  var games = arr.map(normGame).filter(Boolean);
+  var custom = [];
+  if (!Array.isArray(x) && Array.isArray(x.custom)) x.custom.forEach(function(c){
+        if (typeof c.name === "string" && c.name) custom.push({name:c.name, team: isTeam(c.team) ? c.team : "村人陣営", updatedAt: typeof c.updatedAt === "number" ? c.updatedAt : 0, deleted: c.deleted === true});
+  });
+  return {games:games, custom:custom};
+}
+var storageOk = true, needsMigration = false;
+function loadStore(){
+  try { var raw = localStorage.getItem(KEY); if (!raw) return {games:[],custom:[]};
+    try { var pj = JSON.parse(raw); var pg = Array.isArray(pj) ? pj : (pj && pj.games) || []; if (pg.some(function(g){ return !g || typeof g.updatedAt !== "number" || typeof g.id !== "string" || !g.id; })) needsMigration = true; } catch(e){}
+    return normStore(JSON.parse(raw)) || {games:[],custom:[]};
+  } catch(e){ storageOk = false; return {games:[],custom:[]}; }
+}
+function saveStore(){
+  try { localStorage.setItem(KEY, JSON.stringify(store)); storageOk = true; } catch(e){ storageOk = false; }
+  $("storageWarn").classList.toggle("hidden", storageOk);
+}
+
+var store = loadStore();
+(function migrate(){
+  var seen = {}, changed = false;
+  store.games.forEach(function(g){ if (!g.id || seen[g.id]) { g.id = uid(); changed = true; } seen[g.id] = 1; });
+  if (needsMigration) changed = true;
+  if (changed) saveStore();
+})();
+function liveGames(){ return store.games.filter(function(g){ return !g.deleted; }); }
+function liveCustom(){ return store.custom.filter(function(c){ return !c.deleted; }); }
+var draft = { date: todayStr(), role: "村人", team: "村人陣営", players: "", memo: "" };
+var trendN = 10, fRole = "すべて", fPeriod = "all", editingId = null, edit = null, showAll = false, confirmCb = null;
+
+function chrono(gs){ return gs.slice().sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : a.at - b.at; }); }
+function allRoles(){
+  var list = BUILTIN.map(function(r){ return {name:r.name, team:r.team}; });
+  liveCustom().forEach(function(c){ if (!list.some(function(r){ return r.name === c.name; })) list.push({name:c.name, team:c.team}); });
+  liveGames().forEach(function(g){ if (!list.some(function(r){ return r.name === g.role; })) list.push({name:g.role, team:g.team}); });
+  return list;
+}
+function teamOf(role){ var r = allRoles().find(function(x){ return x.name === role; }); return r ? r.team : "村人陣営"; }
+function commit(sync){ saveStore(); render(); if (sync !== false) scheduleSync(); }
+
+// ---------- add form ----------
+function renderForm(){
+  var roles = allRoles();
+  $("roles").innerHTML = roles.map(function(r){
+    return '<button type="button" class="chip'+(draft.role===r.name?" on":"")+'" data-role="'+esc(r.name)+'">'+esc(r.name)+'</button>';
+  }).join("") + '<button type="button" class="chip" data-add="1">＋ 役職追加</button>';
+  $("teams").innerHTML = TEAMS.map(function(tm){
+    return '<button type="button" class="'+(draft.team===tm?"on":"")+'" data-team="'+tm+'">'+tm+'</button>';
+  }).join("");
+  if ($("date").value !== draft.date) $("date").value = draft.date;
+  $("dateHint").textContent = (!$("moreBox").classList.contains("hidden") || draft.date === todayStr()) ? "" : "日付: " + draft.date;
+}
+$("roles").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.add) { $("addRoleBox").classList.toggle("hidden"); if (!$("addRoleBox").classList.contains("hidden")) $("newRole").focus(); return; }
+  draft.role = b.dataset.role; draft.team = teamOf(draft.role); renderForm();
+});
+$("teams").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return;
+  draft.team = b.dataset.team; renderForm();
+});
+function addCustomRole(){
+  var name = $("newRole").value.trim(); if (!name) return;
+  var ex = store.custom.find(function(c){ return c.name === name; });
+  if (ex && ex.deleted) { ex.deleted = false; ex.team = draft.team; ex.updatedAt = stamp(); saveStore(); scheduleSync(); }
+  else if (!allRoles().some(function(r){ return r.name === name; })) { store.custom.push({name:name, team:draft.team, updatedAt:stamp(), deleted:false}); saveStore(); scheduleSync(); }
+  draft.role = name; draft.team = teamOf(name);
+  $("newRole").value = ""; $("addRoleBox").classList.add("hidden"); render();
+}
+$("addRoleBtn").addEventListener("click", addCustomRole);
+$("newRole").addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); addCustomRole(); } });
+function addGame(result){
+  draft.date = $("date").value || draft.date || todayStr();
+  draft.players = $("players").value; draft.memo = $("memo").value;
+  var t = stamp();
+  var g = { id: uid(), date: draft.date, role: draft.role, team: draft.team, result: result, at: t, updatedAt: t, deleted: false };
+  var p = parseInt(draft.players, 10); if (!isNaN(p) && p > 0) g.players = p;
+  if (draft.memo.trim()) g.memo = draft.memo.trim();
+  store.games.push(g);
+  draft = { date: todayStr(), role: draft.role, team: draft.team, players: "", memo: "" };
+  $("players").value = ""; $("memo").value = "";
+  $("flash").textContent = jpDate(g.date) + " " + g.role + " → " + result + " を記録したよ";
+  $("flash").classList.remove("hidden");
+  commit();
+}
+$("btnWin").addEventListener("click", function(){ addGame("勝ち"); });
+$("btnLose").addEventListener("click", function(){ addGame("負け"); });
+$("moreBtn").addEventListener("click", function(){
+  var box = $("moreBox"); box.classList.toggle("hidden");
+  $("moreBtn").textContent = box.classList.contains("hidden") ? "日付・人数・メモを入れる" : "詳細を閉じる";
+  renderForm();
+});
+$("date").addEventListener("change", function(){ draft.date = $("date").value || todayStr(); });
+
+// ---------- stats ----------
+function renderStats(){
+  var games = liveGames(), order = chrono(games), total = games.length;
+  ["sec-stats","sec-hist"].forEach(function(id){ $(id).classList.toggle("hidden", total === 0); });
+  $("wipeBox").classList.toggle("hidden", total === 0);
+  if (total === 0) { ["sec-team","sec-role","sec-trend"].forEach(function(id){ $(id).classList.add("hidden"); }); return; }
+  var wins = games.filter(function(g){ return g.result === "勝ち"; }).length;
+  var best = 0, run = 0;
+  order.forEach(function(g){ if (g.result === "勝ち") { run++; if (run > best) best = run; } else run = 0; });
+  var cur = 0, kind = null;
+  for (var i = order.length - 1; i >= 0; i--) { if (kind === null) { kind = order[i].result; cur = 1; } else if (order[i].result === kind) cur++; else break; }
+  function wr(gs){ return pct(gs.filter(function(g){ return g.result === "勝ち"; }).length, gs.length); }
+  var l10 = order.slice(-10), l20 = order.slice(-20);
+  var rows = [
+    ["総試合数", total + "戦", ""],
+    ["全体勝率", pct(wins,total), wins + "勝 " + (total-wins) + "敗"],
+    ["今の連続", kind ? cur + (kind === "勝ち" ? "連勝" : "連敗") : "—", ""],
+    ["最高連勝", best + "連勝", ""],
+    ["直近10戦", wr(l10), l10.length + "戦"],
+    ["直近20戦", wr(l20), l20.length + "戦"]
+  ];
+  $("stats").innerHTML = rows.map(function(r){
+    return '<div class="stat" data-k="'+r[0]+'"><div class="k">'+r[0]+'</div><div class="v">'+r[1]+'</div>'+(r[2]?'<div class="k">'+r[2]+'</div>':'')+'</div>';
+  }).join("");
+
+  var byTeam = TEAMS.map(function(tm){ var gs = games.filter(function(g){ return g.team === tm; });
+    return {team:tm, n:gs.length, w:gs.filter(function(g){ return g.result === "勝ち"; }).length}; }).filter(function(x){ return x.n > 0; });
+  $("sec-team").classList.toggle("hidden", byTeam.length === 0);
+  $("teamBars").innerHTML = byTeam.map(function(x){
+    var p = Math.round(x.w/x.n*100);
+    return '<div class="b"><div class="t"><span>'+x.team+'</span><span>'+pct(x.w,x.n)+' <span class="meta">'+x.w+'勝 / '+x.n+'戦</span></span></div><div class="track"><div class="fill" style="width:'+p+'%"></div></div></div>';
+  }).join("");
+
+  var byRole = allRoles().map(function(r){ var gs = games.filter(function(g){ return g.role === r.name; });
+    return {role:r.name, n:gs.length, w:gs.filter(function(g){ return g.result === "勝ち"; }).length}; }).filter(function(x){ return x.n > 0; })
+    .sort(function(a,b){ return b.n - a.n; });
+  $("sec-role").classList.toggle("hidden", byRole.length === 0);
+  $("roleTable").querySelector("tbody").innerHTML = byRole.map(function(x){
+    return '<tr><td>'+esc(x.role)+'</td><td>'+x.n+'</td><td>'+x.w+'</td><td>'+pct(x.w,x.n)+'</td></tr>';
+  }).join("");
+
+  // trend
+  var pts = [], start = Math.max(0, order.length - trendN);
+  for (var j = start; j < order.length; j++) {
+    var win = order.slice(Math.max(0, j - 9), j + 1);
+    pts.push({ label: String(j + 1), value: Math.round(win.filter(function(g){ return g.result === "勝ち"; }).length / win.length * 100) });
+  }
+  $("sec-trend").classList.toggle("hidden", pts.length < 2);
+  Array.prototype.forEach.call($("trendSeg").children, function(b){ b.classList.toggle("on", Number(b.dataset.n) === trendN); });
+  $("chart").innerHTML = pts.length >= 2 ? chartSvg(pts) : "";
+}
+function chartSvg(pts){
+  var W = 600, H = 240, L = 40, R = 14, T = 12, B = 30;
+  var iw = W - L - R, ih = H - T - B, n = pts.length;
+  var x = function(i){ return L + (n === 1 ? iw/2 : iw * i / (n - 1)); };
+  var y = function(v){ return T + ih * (1 - v / 100); };
+  var s = '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="勝率の推移">';
+  [0,25,50,75,100].forEach(function(v){
+    s += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)" stroke-width="1"/>';
+    s += '<text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="12" fill="var(--sub)">'+v+'%</text>';
+  });
+  s += '<polyline fill="none" stroke="var(--bar)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="'+pts.map(function(p,i){ return x(i).toFixed(1)+","+y(p.value).toFixed(1); }).join(" ")+'"/>';
+  var step = Math.ceil(n / 8);
+  pts.forEach(function(p,i){
+    s += '<circle cx="'+x(i).toFixed(1)+'" cy="'+y(p.value).toFixed(1)+'" r="4" fill="var(--bar)"><title>'+p.label+'戦目 '+p.value+'%</title></circle>';
+    if (i % step === 0 || i === n - 1) s += '<text x="'+x(i).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="12" fill="var(--sub)">'+p.label+'</text>';
+  });
+  return s + '</svg>';
+}
+$("trendSeg").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return; trendN = Number(b.dataset.n); renderStats(); });
+
+// ---------- history ----------
+function filteredHist(){
+  var now = new Date(), min = "";
+  function ds(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  if (fPeriod === "7" || fPeriod === "30") min = ds(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (fPeriod === "7" ? 6 : 29)));
+  else if (fPeriod === "month") min = now.getFullYear()+"-"+pad(now.getMonth()+1)+"-01";
+  return chrono(liveGames()).reverse().filter(function(g){ return (fRole === "すべて" || g.role === fRole) && (!min || g.date >= min); });
+}
+function opts(list, sel){ return list.map(function(o){ var v = typeof o === "string" ? o : o.v, l = typeof o === "string" ? o : o.l;
+  return '<option value="'+esc(v)+'"'+(v===sel?" selected":"")+'>'+esc(l)+'</option>'; }).join(""); }
+function editHtml(g){
+  var roles = allRoles().map(function(r){ return r.name; });
+  if (roles.indexOf(edit.role) < 0) roles.push(edit.role);
+  return '<div style="display:grid;gap:10px" class="editbox">' +
+    '<div><span class="lab">日付</span><input type="date" data-e="date" value="'+esc(edit.date)+'"></div>' +
+    '<div><span class="lab">役職</span><select data-e="role">'+opts(roles, edit.role)+'</select></div>' +
+    '<div><span class="lab">陣営</span><div class="seg">'+TEAMS.map(function(tm){ return '<button type="button" data-eteam="'+tm+'" class="'+(edit.team===tm?"on":"")+'">'+tm+'</button>'; }).join("")+'</div></div>' +
+    '<div><span class="lab">結果</span><div class="seg">'+["勝ち","負け"].map(function(r){ return '<button type="button" data-eres="'+r+'" class="'+(edit.result===r?"on":"")+'">'+r+'</button>'; }).join("")+'</div></div>' +
+    '<div><span class="lab">参加人数（任意）</span><input type="number" inputmode="numeric" data-e="players" value="'+esc(edit.players)+'"></div>' +
+    '<div><span class="lab">メモ（任意）</span><input type="text" data-e="memo" value="'+esc(edit.memo)+'"></div>' +
+    '<div class="row"><button class="btn pri" data-esave="1">保存</button><button class="btn" data-ecancel="1">やめる</button></div></div>';
+}
+function renderHist(){
+  var roles = allRoles().map(function(r){ return r.name; });
+  if (fRole !== "すべて" && roles.indexOf(fRole) < 0) fRole = "すべて";
+  $("fRole").innerHTML = opts(["すべて"].concat(roles), fRole);
+  $("fPeriod").value = fPeriod;
+  var hist = filteredHist();
+  var shown = showAll ? hist : hist.slice(0, 20);
+  $("hist").innerHTML = shown.map(function(g){
+    if (editingId === g.id && edit) return '<div class="hitem" data-id="'+esc(g.id)+'">'+editHtml(g)+'</div>';
+    var meta = esc(g.team) + (g.players ? "・"+g.players+"人" : "") + (g.memo ? "・"+esc(g.memo) : "");
+    return '<div class="hitem" data-id="'+esc(g.id)+'"><div class="hrow"><div><div>'+jpDate(g.date)+'　'+esc(g.role)+'　<span class="'+(g.result==="勝ち"?"win":"lose")+'">'+g.result+'</span></div><div class="meta">'+meta+'</div></div>' +
+      '<div class="row" style="flex-wrap:nowrap"><button class="sm" data-edit="1">編集</button><button class="sm danger" data-del="1">削除</button></div></div></div>';
+  }).join("") + (hist.length === 0 && liveGames().length > 0 ? '<p class="meta">この条件の記録はないよ</p>' : "");
+  var more = hist.length > 20 && !showAll;
+  $("moreHist").classList.toggle("hidden", !more);
+  $("moreHist").textContent = "もっと見る（残り" + (hist.length - 20) + "件）";
+}
+$("fRole").addEventListener("change", function(){ fRole = this.value; showAll = false; renderHist(); });
+$("fPeriod").addEventListener("change", function(){ fPeriod = this.value; showAll = false; renderHist(); });
+$("moreHist").addEventListener("click", function(){ showAll = true; renderHist(); });
+$("hist").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return;
+  var item = b.closest(".hitem"); if (!item) return;
+  var id = item.dataset.id;
+    var g = store.games.find(function(x){ return x.id === id && !x.deleted; }); if (!g) return;
+  if (b.dataset.edit) { editingId = id; edit = { date:g.date, role:g.role, team:g.team, players: g.players ? String(g.players) : "", memo: g.memo || "", result:g.result }; renderHist(); return; }
+  if (b.dataset.del) { askConfirm("この記録を消す？", jpDate(g.date) + " " + g.role + " " + g.result, "消す", function(){
+      store.games.forEach(function(x){ if (x.id === id) { x.deleted = true; x.updatedAt = stamp(); } }); if (editingId === id) editingId = null; commit(); }); return; }
+  if (b.dataset.eteam) { edit.team = b.dataset.eteam; renderHist(); return; }
+  if (b.dataset.eres) { edit.result = b.dataset.eres; renderHist(); return; }
+  if (b.dataset.ecancel) { editingId = null; edit = null; renderHist(); return; }
+  if (b.dataset.esave) {
+    store.games = store.games.map(function(x){
+      if (x.id !== id) return x;
+      var n = { id:x.id, at:x.at, date: edit.date || x.date, role: edit.role, team: edit.team, result: edit.result, updatedAt: stamp(), deleted: false };
+      var p = parseInt(edit.players, 10); if (!isNaN(p) && p > 0) n.players = p;
+      if (edit.memo.trim()) n.memo = edit.memo.trim();
+      return n;
+    });
+    editingId = null; edit = null; commit();
+  }
+});
+$("hist").addEventListener("input", function(e){ var k = e.target.dataset && e.target.dataset.e; if (k && edit && k !== "role") edit[k] = e.target.value; });
+$("hist").addEventListener("change", function(e){
+  var k = e.target.dataset && e.target.dataset.e; if (!k || !edit) return;
+  edit[k] = e.target.value;
+  if (k === "role") { edit.team = teamOf(edit.role); renderHist(); }
+});
+
+// ---------- confirm ----------
+function askConfirm(title, desc, okLabel, cb){
+  $("confirmTitle").textContent = title; $("confirmDesc").textContent = desc || ""; $("confirmOk").textContent = okLabel;
+  confirmCb = cb;
+  var d = $("confirmDlg");
+  if (typeof d.showModal === "function") d.showModal(); else if (window.confirm(title + (desc ? "\n" + desc : ""))) { cb(); }
+}
+$("confirmCancel").addEventListener("click", function(){ confirmCb = null; $("confirmDlg").close(); });
+$("confirmOk").addEventListener("click", function(){ var cb = confirmCb; confirmCb = null; $("confirmDlg").close(); if (cb) cb(); });
+$("wipeBtn").addEventListener("click", function(){
+  askConfirm("記録を全部消す？", liveGames().length + "件の記録が消えるよ。先にバックアップしておくと安心。", "全部消す", function(){
+    var t = stamp(); store.games.forEach(function(g){ if (!g.deleted) { g.deleted = true; g.updatedAt = t; } }); editingId = null; commit(); });
+});
+
+// ---------- backup ----------
+function exportObj(){
+  var strip = function(o){ var c = {}; for (var k in o) if (k !== "deleted") c[k] = o[k]; return c; };
+  return JSON.stringify({ app: "jinro-tracker", version: 2, games: liveGames().map(strip), custom: liveCustom().map(strip) }, null, 1);
+}
+$("exportBtn").addEventListener("click", function(){
+  var ta = $("exportText"); ta.value = exportObj(); ta.classList.remove("hidden"); $("copyBtn").classList.remove("hidden");
+});
+$("copyBtn").addEventListener("click", function(){
+  var ta = $("exportText"); ta.focus(); ta.select();
+  var done = function(){ $("copyBtn").textContent = "コピーした"; setTimeout(function(){ $("copyBtn").textContent = "コピー"; }, 1500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, function(){ try { document.execCommand("copy"); done(); } catch(e){} });
+  else { try { document.execCommand("copy"); done(); } catch(e){} }
+});
+$("downloadBtn").addEventListener("click", function(){
+  try {
+    var blob = new Blob([exportObj()], {type:"application/json"});
+    var url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = "jinro-" + todayStr() + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  } catch(e){ $("exportBtn").click(); }
+});
+function importMsg(s){ $("importMsg").textContent = s; $("importMsg").classList.remove("hidden"); }
+function applyImport(text){
+  try {
+    var s = normStore(JSON.parse(text));
+    if (!s) { importMsg("読み込めなかった。JSONの形を確認してね"); return; }
+    var t = stamp(), added = 0, skipped = 0, seen = {};
+    s.games.forEach(function(g){
+      if (seen[g.id]) { skipped++; return; } seen[g.id] = 1;
+      var ex = store.games.find(function(x){ return x.id === g.id; });
+      if (!ex) { g.updatedAt = Math.max(g.updatedAt || 0, t); g.deleted = false; store.games.push(g); added++; }
+      else if (ex.deleted) { skipped++; } // この端末で消した記録は復活させない
+      else skipped++;
+    });
+    s.custom.forEach(function(c){ var ex = store.custom.find(function(x){ return x.name === c.name; });
+      if (!ex) store.custom.push({name:c.name, team:c.team, updatedAt:t, deleted:false}); });
+    importMsg(added + "件を追加したよ" + (skipped > 0 ? "（重複 " + skipped + "件はスキップ）" : ""));
+    $("importText").value = "";
+    commit();
+  } catch(e){ importMsg("読み込めなかった。JSONの形を確認してね"); }
+}
+$("importBtn").addEventListener("click", function(){ var t = $("importText").value.trim(); if (t) applyImport(t); });
+$("importFile").addEventListener("change", function(){
+  var f = this.files && this.files[0]; if (!f) return;
+  var r = new FileReader(); var self = this;
+  r.onload = function(){ applyImport(String(r.result || "")); self.value = ""; };
+  r.readAsText(f);
+});
+
+
+// ---------- sync ----------
+var SYNC_KEY = "jinro-sync-v1";
+var REMOTE = "https://textdb.dev/api/data/";
+var sync = { code: "", lastSync: 0, dirty: false };
+try { var sr = JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); if (sr && typeof sr.code === "string") { sync.code = sr.code; sync.lastSync = sr.lastSync || 0; sync.dirty = !!sr.dirty; } } catch(e){}
+function saveSync(){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); } catch(e){} }
+function newCode(){
+  var abc = "abcdefghijkmnpqrstuvwxyz23456789", out = "", buf = new Uint8Array(16);
+  try { crypto.getRandomValues(buf); } catch(e){ for (var j = 0; j < 16; j++) buf[j] = Math.floor(Math.random() * 256); }
+  for (var i = 0; i < 16; i++) out += abc[buf[i] % abc.length];
+  return "jw-" + out.slice(0,4) + "-" + out.slice(4,8) + "-" + out.slice(8,12) + "-" + out.slice(12,16);
+}
+function cleanCode(s){ return String(s || "").trim().toLowerCase().replace(/\s+/g, ""); }
+function validCode(s){ return /^[a-z0-9][a-z0-9-]{5,80}$/.test(s); }
+function fmtTime(t){ if (!t) return "まだ同期してない"; var d = new Date(t); var today = todayStr() === d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  return "最終同期 " + (today ? "" : (d.getMonth()+1) + "/" + d.getDate() + " ") + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+
+var syncing = false, syncAgain = false, syncTimer = null, syncState = "idle", syncErrText = "";
+function renderSync(){
+  var on = !!sync.code;
+  $("syncOff").classList.toggle("hidden", on);
+  $("syncOn").classList.toggle("hidden", !on);
+  var st = $("syncStatus"); st.classList.remove("err");
+  if (!on) st.textContent = "同期してないよ（この端末だけ）";
+  else if (syncState === "syncing") st.textContent = "同期中…";
+  else if (syncState === "error") { st.textContent = "同期できてない"; st.classList.add("err"); }
+  else st.textContent = sync.dirty ? "未同期の変更あり" : "同期オン";
+  if (on) {
+    $("syncCodeShow").textContent = sync.code;
+    $("syncLast").textContent = fmtTime(sync.lastSync) + (sync.dirty ? "（まだ送ってない変更があるよ）" : "");
+    $("syncErr").textContent = syncErrText;
+    $("syncErr").classList.toggle("hidden", !syncErrText);
+    $("syncNowBtn").disabled = syncState === "syncing";
+  }
+}
+function offMsg(s){ $("syncOffMsg").textContent = s; $("syncOffMsg").classList.toggle("hidden", !s); }
+
+function remoteGet(code){
+  return fetch(REMOTE + encodeURIComponent(code) + "?t=" + Date.now(), { cache: "no-store" }).then(function(r){
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.text();
+  }).then(function(txt){
+    txt = txt.trim();
+    if (!txt) return { empty: true, data: { games: [], custom: [] } };
+    var j;
+    try { j = JSON.parse(txt); } catch(e){ throw new Error("同期データの形がおかしい"); }
+    if (typeof j === "string") { try { j = JSON.parse(j); } catch(e){} }
+    var n = normStore(j);
+    if (!n) throw new Error("同期データの形がおかしい");
+    return { empty: false, data: n };
+  });
+}
+function remotePut(code, data){
+  var body = JSON.stringify({ app: "jinro-tracker", version: 2, games: data.games, custom: data.custom });
+  return fetch(REMOTE + encodeURIComponent(code), { method: "POST", headers: { "Content-Type": "application/json" }, body: body }).then(function(r){
+    if (!r.ok) throw new Error("HTTP " + r.status);
+  });
+}
+function pickNewer(a, b){
+  // returns the winner; on equal stamps prefer the tombstone, then a deterministic tiebreak
+  if (!b) return a; if (!a) return b;
+  if ((a.updatedAt || 0) !== (b.updatedAt || 0)) return (a.updatedAt || 0) > (b.updatedAt || 0) ? a : b;
+  if (!!a.deleted !== !!b.deleted) return a.deleted ? a : b;
+  return JSON.stringify(a) >= JSON.stringify(b) ? a : b;
+}
+function mergeStores(a, b){
+  var gm = {}, cm = {};
+  a.games.concat(b.games).forEach(function(g){ gm[g.id] = gm[g.id] && gm[g.id] !== g ? pickNewer(gm[g.id], g) : g; });
+  a.custom.concat(b.custom).forEach(function(c){ cm[c.name] = cm[c.name] && cm[c.name] !== c ? pickNewer(cm[c.name], c) : c; });
+  var games = Object.keys(gm).map(function(k){ return gm[k]; });
+  var custom = Object.keys(cm).map(function(k){ return cm[k]; });
+  return { games: games, custom: custom };
+}
+function sameStore(a, b){
+  var key = function(s){ return JSON.stringify([s.games.slice().sort(function(x,y){ return x.id < y.id ? -1 : 1; }), s.custom.slice().sort(function(x,y){ return x.name < y.name ? -1 : 1; })]); };
+  return key(a) === key(b);
+}
+function errText(e){
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return "オフラインみたい。記録はこの端末に保存されてるから、つながったら同期するね。";
+  return "同期できなかった（" + (e && e.message ? e.message : "通信エラー") + "）。記録はこの端末に保存されてるから、あとで「今すぐ同期」を押してね。";
+}
+function doSync(){
+  if (!sync.code) return Promise.resolve(false);
+  if (syncing) { syncAgain = true; return Promise.resolve(false); }
+  syncing = true; syncState = "syncing"; renderSync();
+  var code = sync.code;
+  var snapshot = JSON.stringify(store);
+  return remoteGet(code).then(function(rem){
+    var merged = mergeStores(store, rem.data);
+    store = merged; saveStore(); render();
+    if (rem.empty || !sameStore(merged, rem.data)) return remotePut(code, merged).then(function(){ return true; });
+    return false;
+  }).then(function(wrote){
+    // re-check: if another device wrote in between, merge again
+    return remoteGet(code).then(function(rem2){
+      var m2 = mergeStores(store, rem2.data);
+      var changedLocal = !sameStore(m2, store);
+      store = m2;
+      if (!sameStore(m2, rem2.data)) return remotePut(code, m2).then(function(){ return changedLocal; });
+      return changedLocal;
+    });
+  }).then(function(){
+    if (code !== sync.code) return false;
+    sync.lastSync = now();
+    sync.dirty = false;
+    syncState = "ok"; syncErrText = "";
+    saveSync(); saveStore(); render();
+    return true;
+  }).catch(function(e){
+    syncState = "error"; sync.dirty = true; syncErrText = errText(e); saveSync();
+    return false;
+  }).then(function(ok){
+    syncing = false; renderSync();
+    if (syncAgain) { syncAgain = false; if (sync.code) setTimeout(function(){ doSync(); }, 300); }
+    return ok;
+  });
+}
+function scheduleSync(){
+  if (!sync.code) return;
+  sync.dirty = true; saveSync(); renderSync();
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(function(){ doSync(); }, 400);
+}
+
+$("syncStartBtn").addEventListener("click", function(){
+  var btn = $("syncStartBtn"); btn.disabled = true; offMsg("同期コードを作ってる…");
+  var code = newCode();
+  remoteGet(code).then(function(rem){
+    if (!rem.empty) throw new Error("retry");
+    return remotePut(code, store);
+  }).then(function(){
+    sync.code = code; sync.lastSync = now(); sync.dirty = false; syncState = "ok"; syncErrText = ""; saveSync();
+    offMsg(""); renderSync();
+  }).catch(function(e){ offMsg("同期を始められなかった（" + (e.message || "通信エラー") + "）。通信を確認してもう一回押してね。"); })
+    .then(function(){ btn.disabled = false; });
+});
+function joinSync(){
+  var code = cleanCode($("syncCodeInput").value);
+  if (!validCode(code)) { offMsg("同期コードを確認してね"); return; }
+  var btn = $("syncJoinBtn"); btn.disabled = true; offMsg("つないでる…");
+  remoteGet(code).then(function(rem){
+    if (rem.empty) { offMsg("そのコードのデータが見つからない。コードを確認してね（先に片方で「同期を始める」が必要）"); return; }
+    var merged = mergeStores(store, rem.data);
+    return remotePut(code, merged).then(function(){
+      store = merged; saveStore();
+      sync.code = code; sync.lastSync = now(); sync.dirty = false; syncState = "ok"; syncErrText = ""; saveSync();
+      $("syncCodeInput").value = ""; offMsg(""); render();
+    });
+  }).catch(function(e){ offMsg("つなげなかった（" + (e.message || "通信エラー") + "）。通信を確認してもう一回試してね。"); })
+    .then(function(){ btn.disabled = false; });
+}
+$("syncJoinBtn").addEventListener("click", joinSync);
+$("syncCodeInput").addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); joinSync(); } });
+$("syncNowBtn").addEventListener("click", function(){ doSync(); });
+$("syncCopyBtn").addEventListener("click", function(){
+  var done = function(){ $("syncCopyBtn").textContent = "コピーした"; setTimeout(function(){ $("syncCopyBtn").textContent = "コピー"; }, 1500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(sync.code).then(done, function(){});
+  else { var ta = document.createElement("textarea"); ta.value = sync.code; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch(e){} ta.remove(); }
+});
+$("syncLeaveBtn").addEventListener("click", function(){
+  askConfirm("同期を解除する？", "この端末の記録はそのまま残るよ。また同じコードを入れればつなぎ直せる。", "解除", function(){
+    sync.code = ""; sync.dirty = false; syncState = "idle"; syncErrText = ""; saveSync(); renderSync();
+  });
+});
+document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible" && sync.code) doSync(); });
+window.addEventListener("online", function(){ if (sync.code) doSync(); });
+window.addEventListener("focus", function(){ if (sync.code && syncState === "error") doSync(); });
+
+// ---------- init ----------
+function render(){ renderForm(); renderStats(); renderHist(); renderSync(); }
+var last = chrono(liveGames()).slice(-1)[0];
+if (last) { draft.role = last.role; draft.team = last.team; }
+$("date").value = draft.date;
+render();
+renderSync();
+$("storageWarn").classList.toggle("hidden", storageOk);
+if (sync.code) doSync();
+})();
+</script>
+</body>
+</html>
